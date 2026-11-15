@@ -306,7 +306,8 @@ function buildHostCapabilities(runtime: SpeckRuntime, secretStore: SecretStore):
     "speck:background-state": () => ({
       config: runtime.config.backgroundCognition,
       active: runtime.backgroundScheduler.backgroundActive,
-      foregroundActive: runtime.backgroundScheduler.foregroundActive
+      foregroundActive: runtime.backgroundScheduler.foregroundActive,
+      turnPhase: runtime.turnPhase.state()
     }),
     "speck:benchmark-manifest": ({ processor } = {}) => ({
       harnessVersion: BENCHMARK_HARNESS_VERSION,

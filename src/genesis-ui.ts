@@ -88,7 +88,8 @@ export async function registerGenesisUi(
   registerCronRoutes(app, runtime, state, saveState);
 
   const scheduler = setInterval(async () => {
-    if (processing || state.queuePaused) return;
+    // While the user is speaking to Speck, their request is moments away: it gets the model first.
+    if (processing || state.queuePaused || runtime.turnPhase.holdsQueue) return;
     processing = true;
     try {
       await enqueueDueCronJobs(runtime, state, saveState);

@@ -16,6 +16,7 @@ import { Toolbelt } from "./services/toolbelt.js";
 import { emptyMetacognitiveState } from "../metacognition/assessment.js";
 import { readParallelPlan } from "../coordination/planner.js";
 import { BackgroundScheduler } from "../background/scheduler.js";
+import { TurnPhase } from "../background/turn-phase.js";
 import { createWorkerId, type WorkerId } from "../types/ids.js";
 import type { CognitiveEvent, EpistemicStatus, MentalObject, MentalObjectKind, Worker, WorkerStatus, WorldStateEntry } from "../types/model.js";
 import { WORKER_STATUSES } from "../types/model.js";
@@ -59,6 +60,8 @@ export class SpeckRuntime {
   readonly telemetry = new Telemetry();
   readonly tierScheduler: TierScheduler;
   readonly backgroundScheduler = new BackgroundScheduler();
+  // The conversational turn the voice interface reports (listening / speaking).
+  readonly turnPhase = new TurnPhase(this.backgroundScheduler);
   memoryAdmissionPolicy: MemoryAdmissionPolicy = { ...DEFAULT_MEMORY_ADMISSION_POLICY };
   private readonly core: RuntimeCore;
   // The domain services; the facade's methods delegate to them. Services

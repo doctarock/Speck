@@ -44,6 +44,7 @@ export * from "./coordination/types.js";
 export * from "./coordination/planner.js";
 export * from "./background/types.js";
 export * from "./background/scheduler.js";
+export * from "./background/turn-phase.js";
 export * from "./background/maintenance.js";
 export * from "./benchmark/types.js";
 export * from "./benchmark/validation.js";

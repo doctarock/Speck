@@ -1,11 +1,12 @@
 // Voice: recognition, wake words, end-of-request detection, and speech output.
 
-import { state, VOICE_SILENCE_MS, $, escapeHtml } from "./core.js";
+import { state, VOICE_SILENCE_MS, $, escapeHtml, adminFetch } from "./core.js";
 import { refreshWorkspace } from "./workspace.js";
 import { submitTextRequest, resizeQuickPrompt } from "./conversation.js";
 
 export function initializeVoice() {
   initializeVoiceOutput();
+  setInterval(syncVoicePhase, 500);
   // With voice on, Speck speaks every reply: typed messages as well as
   // spoken ones.
   window.addEventListener("speck:reply", (event) => {
@@ -198,12 +199,13 @@ export function handleFinalVoiceTranscript(transcript) {
 }
 
 export function voiceWakeRemainder(transcript) {
-  const match = String(transcript || "").match(/(?:^|\s)(?:(?:hey|okay)\s+)?(?:speck|spec)(?:\s|$)/i);
+  // Recognisers that punctuate (the offline one does) hear "Hey, Speck, what's…".
+  const match = String(transcript || "").match(/(?:^|[\s,.!?])(?:(?:hey|okay)[\s,]+)?(?:speck|spec)(?:[\s,.!?;:-]+|$)/i);
   return match ? transcript.slice((match.index || 0) + match[0].length).trim() : null;
 }
 
 export function stripVoiceWake(transcript) {
-  return String(transcript || "").replace(/^\s*(?:(?:hey|okay)\s+)?(?:speck|spec)\b[\s,.:;-]*/i, "").trim();
+  return String(transcript || "").replace(/^\s*(?:(?:hey|okay)[\s,]+)?(?:speck|spec)\b[\s,.:;!?-]*/i, "").trim();
 }
 
 export function scheduleVoiceSubmission() {
@@ -279,6 +281,8 @@ export function resetVoiceCapture() {
   state.voice.interimText = "";
   state.voice.lastActivityAt = 0;
   updateVoiceButton();
+  // Before the request is submitted, so the queue isn't still held for it.
+  syncVoicePhase();
 }
 
 // Speech is queued sentence by sentence. Chrome stalls on long utterances,
@@ -295,6 +299,7 @@ export function speakVoice(text, expectReply = false) {
   const generation = (state.voice.speechGeneration || 0) + 1;
   state.voice.speechGeneration = generation;
   state.voice.speaking = true;
+  syncVoicePhase();
   stopVoiceRecognition();
   const busy = synth.speaking || synth.pending;
   if (busy) synth.cancel();
@@ -312,6 +317,7 @@ export function speakVoice(text, expectReply = false) {
         state.voice.interimText = "";
         updateVoiceUi("Listening for your reply…");
       }
+      syncVoicePhase();
       setTimeout(startVoiceRecognition, 180);
     }
   };
@@ -333,6 +339,33 @@ export function speakVoice(text, expectReply = false) {
     clearTimeout(state.voice.speechWatchdog);
     state.voice.speechWatchdog = setTimeout(complete, 4000 + chunks.join(" ").length * 110);
   }, busy ? 150 : 0);
+}
+
+// The conversational turn, reported to Speck so background cognition and queued
+// tasks give way while the user is talking to it (listening) or it is talking
+// (speaking); see src/background/turn-phase.ts. A phase lapses on the server
+// unless refreshed, so it is re-sent while it lasts.
+const PHASE_REFRESH_MS = 8000;
+let reportedPhase = "idle";
+let phaseReportedAt = 0;
+
+export function currentVoicePhase() {
+  if (state.voice.speaking) return "speaking";
+  return state.voice.capturing ? "listening" : "idle";
+}
+
+export function syncVoicePhase() {
+  const phase = currentVoicePhase();
+  const now = Date.now();
+  if (phase === reportedPhase && (phase === "idle" || now - phaseReportedAt < PHASE_REFRESH_MS)) return;
+  reportedPhase = phase;
+  phaseReportedAt = now;
+  adminFetch("/api/voice/phase", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phase, source: "voice" }),
+    keepalive: true
+  }).catch(() => { phaseReportedAt = 0; });
 }
 
 // The reply as it should be heard: Markdown removed, in chunks of whole

@@ -1,6 +1,7 @@
 // Runtime status and options as the Genesis interface expects them.
 
 import type { Worker } from "../../types/model.js";
+import { isTurnPhase } from "../../background/turn-phase.js";
 
 import { runtimeOptions, toGenesisBrain } from "../presentation.js";
 import { queuedWorkers, inProgressWorkers } from "../tasks.js";
@@ -38,8 +39,19 @@ export function registerRuntimeRoutes(ctx: UiContext): void {
       gpu: { available: false },
       profile: { id: options.profile.id, name: options.profile.name },
       pluginLoadErrors: [],
+      turnPhase: runtime.turnPhase.state(),
       checkedAt: Date.now()
     });
+  });
+
+  // The voice interface reports the conversational turn (see background/turn-phase.ts).
+  // A phase lasts 20 s unless refreshed.
+  app.get("/api/voice/phase", (_req, res) => res.json({ ok: true, ...runtime.turnPhase.state() }));
+  app.post("/api/voice/phase", (req, res) => {
+    const phase = req.body?.phase;
+    if (!isTurnPhase(phase)) return res.status(400).json({ ok: false, error: "phase must be idle, listening or speaking" });
+    const source = typeof req.body?.source === "string" ? req.body.source.slice(0, 40) : "voice";
+    return res.json({ ok: true, ...runtime.turnPhase.set(phase, source) });
   });
 
   app.get("/api/runtime/options", (_req, res) => res.json(runtimeOptions(runtime, options.profile, state)));
