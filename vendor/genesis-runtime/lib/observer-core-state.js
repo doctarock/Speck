@@ -1,7 +1,8 @@
 // Trimmed rewrite of one generic, Nova-agnostic function from genesis-core's
 // server/observer-core-state.js (the rest of that file is Nova-specific default-state
 // factories and JSON schemas that don't belong in Genesis core). Kept as a standalone
-// module because externally developed plugins import it by relative path.
+// module because it matches the filename externally developed plugins (e.g. the
+// "projects" plugin in the genesis-plugins catalog) import by relative path.
 
 export function normalizeProjectsConfigForBootstrap(configured = {}) {
   const source = configured && typeof configured === "object" ? configured : {};

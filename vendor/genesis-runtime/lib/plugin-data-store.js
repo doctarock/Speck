@@ -114,11 +114,27 @@ export function createPluginDataStore({ pluginDataRoot = "", fs = null, path = n
     return nextValue;
   }
 
+  // Remove a key's file (1.9). Returns whether there was one; a missing key is not an error.
+  async function deletePluginDataJson(pluginId = "", key = "") {
+    const filePath = resolvePluginDataPath(pluginId, key, ".json");
+    if (!filePath || !fs || typeof fs.rm !== "function") {
+      return false;
+    }
+    try {
+      await fs.access(filePath);
+    } catch {
+      return false;
+    }
+    await fs.rm(filePath, { force: true });
+    return true;
+  }
+
   return {
     normalizePluginDataKey,
     resolvePluginDataPath,
     readPluginDataJson,
     writePluginDataJson,
-    updatePluginDataJson
+    updatePluginDataJson,
+    deletePluginDataJson
   };
 }

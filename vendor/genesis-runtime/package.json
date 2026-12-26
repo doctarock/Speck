@@ -1,6 +1,6 @@
 {
   "name": "genesis-runtime",
-  "version": "0.4.0",
+  "version": "1.11.0",
   "description": "Genesis: a minimal runtime for hosting plugins, tools, and orchestration components. Infrastructure only — no built-in agents, conversations, memory, workflows, or model providers.",
   "type": "module",
   "private": true,
@@ -16,7 +16,12 @@
     "./http-hooks": "./lib/http-hooks.js",
     "./compat/general-utils": "./lib/observer-general-utils.js",
     "./compat/core-state": "./lib/observer-core-state.js",
-    "./compat/trust": "./observer-compat/server/trust.js"
+    "./compat/trust": "./observer-compat/server/trust.js",
+    "./ui-settings": "./lib/ui-settings.js",
+    "./context-providers": "./lib/context-providers.js",
+    "./model-providers": "./lib/model-providers.js",
+    "./compat/collapsible": "./observer-compat/browser/collapsible.js",
+    "./standard-hooks": "./lib/standard-hooks.js"
   },
   "scripts": {
     "start": "node server.js",

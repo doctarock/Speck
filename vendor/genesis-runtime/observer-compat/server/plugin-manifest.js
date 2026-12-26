@@ -23,7 +23,29 @@ export function normalizeManifestPermissions(permissions = {}) {
     capabilities: normalizePermissionRules(permissions.capabilities),
     hooks: normalizePermissionRules(permissions.hooks),
     runtimeContext: normalizePermissionRules(permissions.runtimeContext),
-    tools: normalizePermissionRules(permissions.tools)
+    tools: normalizePermissionRules(permissions.tools),
+    // Core API 1.6.0, additive: off unless declared.
+    // homeView: one of the plugin's primary tabs may ask to be the host's home view.
+    homeView: permissions.homeView === true,
+    // contextProviders: provider ids the plugin may register to supply scoped
+    // notes to a host's chat or prompts. contextCollect: it may collect them.
+    contextProviders: normalizePermissionRules(permissions.contextProviders),
+    contextCollect: permissions.contextCollect === true,
+    // modelProviders: model provider type ids the plugin may register (e.g. "meterless").
+    // modelProviderUse: it may probe and generate through registered provider types.
+    modelProviders: normalizePermissionRules(permissions.modelProviders),
+    modelProviderUse: permissions.modelProviderUse === true,
+    // toolUse (1.7): it may list and execute tools other plugins registered, through core,
+    // so tool:before-execute guards and tool:after-execute observers apply.
+    toolUse: permissions.toolUse === true,
+    // publicRoutes (1.8): path prefixes of this plugin's routes that authenticate their callers
+    // themselves (a signed header, an API key), so core's admin-token check does not apply.
+    publicRoutes: (Array.isArray(permissions.publicRoutes) ? permissions.publicRoutes : [])
+      .map((route) => String(route || "").trim().replace(/\/+$/, ""))
+      .filter((route) => route.startsWith("/") && route.length > 1),
+    // introspection (1.10): it may read its host's plugin list, recorded plugin failures, hook
+    // runtime statistics and capability providers. Read-only; it changes nothing.
+    introspection: permissions.introspection === true
   };
 }
 
